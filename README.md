@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="public/ghostpool-icon.svg" alt="GhostPool" width="64" height="64" />
+</p>
+
 # GhostPool
 
 **Know if a Solana trading idea actually works — before you risk real money.**
