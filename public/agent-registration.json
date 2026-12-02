@@ -1,0 +1,20 @@
+{
+  "name": "GhostPool",
+  "version": "0.1.0",
+  "description": "Survivorship-bias-free Solana DEX strategy backtester, dead-pool detector, and live Blink execution agent powered by CoinGecko Analyst API.",
+  "network": "solana:mainnet-beta",
+  "capabilities": [
+    "parse_natural_language_strategy",
+    "dead_pool_aware_backtest",
+    "lp_rug_diagnosis_and_tuning",
+    "solana_blink_jupiter_execution"
+  ],
+  "dataSources": [
+    "coingecko-onchain-analyst-api"
+  ],
+  "endpoints": {
+    "backtest": "/api/backtest",
+    "watcher": "/api/watcher/tick",
+    "actions": "/api/actions/trade"
+  }
+}

@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+body {
+  background-color: #f7f8fa;
+  color: #0f172a;
+}
+
+.banner-matrix {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+.copper-bottom-glow {
+  background: radial-gradient(
+    ellipse 65% 85% at 54% 100%,
+    rgba(234, 88, 12, 0.22) 0%,
+    rgba(249, 115, 22, 0.14) 34%,
+    rgba(251, 191, 126, 0.07) 55%,
+    transparent 72%
+  );
+}
+
+html.dark .copper-bottom-glow {
+  background: radial-gradient(
+    ellipse 65% 85% at 54% 100%,
+    rgba(184, 86, 36, 0.42) 0%,
+    rgba(138, 61, 24, 0.20) 34%,
+    rgba(99, 43, 16, 0.07) 55%,
+    transparent 72%
+  );
+}
+
+.active-pill {
+  background-color: #dde8fd;
+  color: #1456d0;
+  box-shadow: inset 0 0 0 1px #9abbf9, inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html.dark .active-pill {
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #60a5fa;
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@keyframes ghost-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.thinking-shimmer {
+  background: linear-gradient(
+    90deg,
+    #64748b 0%,
+    #94a3b8 35%,
+    #0f172a 50%,
+    #94a3b8 65%,
+    #64748b 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ghost-shimmer 2.1s linear infinite;
+}
+
+html.dark .thinking-shimmer {
+  background: linear-gradient(
+    90deg,
+    #6b7280 0%,
+    #9ca3af 35%,
+    #f9fafb 50%,
+    #9ca3af 65%,
+    #6b7280 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.skeleton-block {
+  background: linear-gradient(
+    90deg,
+    #e2e8f0 0%,
+    #f1f5f9 50%,
+    #e2e8f0 100%
+  );
+  background-size: 200% 100%;
+  animation: ghost-shimmer 2.1s linear infinite;
+}
+
+html.dark .skeleton-block {
+  background: linear-gradient(
+    90deg,
+    #181d25 0%,
+    #232a35 50%,
+    #181d25 100%
+  );
+  background-size: 200% 100%;
+}
+
+/* Neutral Charcoal Dark Mode Tokens (matching reference) */
+html.dark body {
+  background-color: #0b0e11;
+  color: #f3f4f6;
+}
+
+html.dark .bg-\[\#f7f8fa\] {
+  background-color: #0b0e11;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/90 {
+  background-color: #12161c;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/40 {
+  background-color: #181d25;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #1f2631;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-200\/60,
+html.dark .border-slate-100 {
+  border-color: #232a35;
+}
+
+html.dark .divide-slate-100 > :not(:last-child) {
+  border-color: #232a35;
+}
+
+html.dark .ring-slate-200 {
+  --tw-ring-color: #2d3644;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f9fafb;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #d1d5db;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #8b94a3;
+}
+
+html.dark .bg-slate-900 {
+  background-color: #f9fafb;
+  color: #0b0e11;
+}
+
+html.dark .bg-slate-900.text-white {
+  color: #0b0e11;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #1f2631;
+}
+
+html.dark .from-sky-50\/90,
+html.dark .from-emerald-50\/85,
+html.dark .from-amber-50\/85,
+html.dark .from-rose-50\/85,
+html.dark .from-slate-50 {
+  --tw-gradient-from: #181d25;
+  --tw-gradient-via: #12161c;
+  --tw-gradient-to: #12161c;
+}
