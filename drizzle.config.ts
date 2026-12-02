@@ -5,6 +5,9 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "turso",
   dbCredentials: {
-    url: process.env.DATABASE_URL || "file:./data/ghostpool.db",
+    url:
+      process.env.TURSO_DATABASE_URL ||
+      process.env.DATABASE_URL ||
+      "file:./data/ghostpool.db",
   },
 });
