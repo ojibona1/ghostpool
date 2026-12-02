@@ -7,12 +7,16 @@ import { Skeleton } from "./Skeleton";
 
 type StandardWallet = ReturnType<ReturnType<typeof getWallets>["get"]>[number];
 import {
+  ArrowDown,
   ArrowDownLeft,
+  ArrowLeftRight,
+  BadgeCheck,
   Check,
   ChevronDown,
   Copy,
   ExternalLink,
   LogOut,
+  Send,
   X,
 } from "lucide-react";
 
@@ -22,8 +26,39 @@ interface WalletData {
   solBalance: number;
   solPriceUsd?: number;
   totalUsd?: number;
-  tokens: Array<{ mint: string; amount: number; decimals: number }>;
-  activities: Array<{ signature: string; blockTime: number | null; status: string }>;
+  tokens: Array<{
+    mint: string;
+    amount: number;
+    decimals: number;
+    symbol?: string;
+    name?: string;
+    logoUrl?: string | null;
+    priceUsd?: number;
+    usdValue?: number;
+  }>;
+  activities: Array<{
+    signature: string;
+    blockTime: number | null;
+    status: string;
+    kind?: "sent" | "received" | "swap" | "other";
+    label?: string;
+    subtitle?: string;
+    amountDelta?: number;
+    symbol?: string;
+    logoUrl?: string | null;
+  }>;
+}
+
+function formatRelTime(unixSec: number | null): string {
+  if (!unixSec) return "";
+  const diff = Math.max(0, Math.floor(Date.now() / 1000) - unixSec);
+  if (diff < 60) return "just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return new Date(unixSec * 1000).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 }
 
 interface LegacyProvider {
@@ -614,10 +649,11 @@ export function WalletCard({ onClose }: { onClose: () => void }) {
             <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
               {tab === "assets" && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900">
-                        <svg viewBox="0 0 24 24" className="h-4 w-4">
+                  {/* Native SOL Asset Card */}
+                  <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/80 px-3.5 py-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-950">
+                        <svg viewBox="0 0 24 24" className="h-5 w-5">
                           <defs>
                             <linearGradient id="solGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                               <stop offset="0%" stopColor="#9945FF" />
@@ -630,11 +666,14 @@ export function WalletCard({ onClose }: { onClose: () => void }) {
                           />
                         </svg>
                       </div>
-                      <div>
-                        <div className="text-xs font-semibold text-slate-900">Solana</div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1">
+                          <span className="text-[13px] font-semibold text-slate-900">Solana</span>
+                          <BadgeCheck className="h-3.5 w-3.5 shrink-0 fill-[#a78bfa] text-white dark:text-[#181d25]" />
+                        </div>
                         <div className="text-[11px] text-slate-400">
                           {data ? (
-                            `${data.solBalance.toFixed(4)} SOL`
+                            `${data.solBalance.toLocaleString(undefined, { maximumFractionDigits: 5 })} SOL`
                           ) : loading ? (
                             <Skeleton className="mt-0.5 h-3 w-16" />
                           ) : (
@@ -643,10 +682,14 @@ export function WalletCard({ onClose }: { onClose: () => void }) {
                         </div>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-xs font-semibold text-slate-900">
-                        {data?.totalUsd !== undefined ? (
-                          `$${data.totalUsd.toFixed(2)}`
+                    <div className="shrink-0 text-right">
+                      <div className="text-[13px] font-semibold text-slate-900 tabular-nums">
+                        {data?.solPriceUsd !== undefined ? (
+                          (() => {
+                            const solUsd = data.solBalance * data.solPriceUsd;
+                            if (solUsd > 0 && solUsd < 0.01) return "<$0.01";
+                            return `$${solUsd.toFixed(2)}`;
+                          })()
                         ) : loading ? (
                           <Skeleton className="h-3.5 w-14" />
                         ) : (
@@ -654,62 +697,172 @@ export function WalletCard({ onClose }: { onClose: () => void }) {
                         )}
                       </div>
                       {data?.solPriceUsd ? (
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[11px] text-slate-400 tabular-nums">
                           @${data.solPriceUsd.toFixed(0)}
                         </div>
                       ) : null}
                     </div>
                   </div>
-                  <div className="flex justify-end px-1">
-                    <CoinGeckoAttribution />
-                  </div>
-                  {data?.tokens.map((tok) => (
-                    <div
-                      key={tok.mint}
-                      className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs"
-                    >
-                      <span className="font-mono text-[11px] text-slate-600">
-                        {tok.mint.slice(0, 6)}...{tok.mint.slice(-4)}
-                      </span>
-                      <span className="font-mono font-semibold text-slate-900">
-                        {tok.amount.toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+
+                  {/* SPL Token Asset Cards */}
+                  {data?.tokens.map((tok) => {
+                    const usdVal = tok.usdValue ?? 0;
+                    const formattedUsd =
+                      usdVal > 0 && usdVal < 0.01
+                        ? "<$0.01"
+                        : usdVal > 0
+                        ? `$${usdVal.toFixed(2)}`
+                        : "—";
+                    return (
+                      <div
+                        key={tok.mint}
+                        className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/80 px-3.5 py-2.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="relative shrink-0">
+                            {tok.logoUrl ? (
+                              <img
+                                src={tok.logoUrl}
+                                alt={tok.name || tok.symbol || tok.mint}
+                                className="h-9 w-9 rounded-full border border-slate-200/80 bg-slate-900 object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[11px] font-bold text-slate-600">
+                                {(tok.symbol || tok.mint).slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                            <span className="absolute -right-0.5 -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-md bg-white ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-700">
+                              <svg viewBox="0 0 24 24" className="h-2.5 w-2.5">
+                                <path
+                                  fill="currentColor"
+                                  className="text-slate-900 dark:text-white"
+                                  d="M5.5 15.5h11.2l1.8 2H7.3l-1.8-2zm0-4.5h13l-1.8 2H5.5l1.8-2h-1.8zm1.8-4.5h11.2l-1.8 2H5.5l1.8-2z"
+                                />
+                              </svg>
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1">
+                              <span className="truncate text-[13px] font-semibold text-slate-900">
+                                {tok.name || tok.symbol || `${tok.mint.slice(0, 4)}...${tok.mint.slice(-4)}`}
+                              </span>
+                              {tok.priceUsd && tok.priceUsd > 0 ? (
+                                <BadgeCheck className="h-3.5 w-3.5 shrink-0 fill-[#a78bfa] text-white dark:text-[#181d25]" />
+                              ) : null}
+                            </div>
+                            <div className="truncate text-[11px] text-slate-400">
+                              {tok.amount.toLocaleString(undefined, { maximumFractionDigits: 4 })}{" "}
+                              {tok.symbol || ""}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="text-[13px] font-semibold text-slate-900 tabular-nums">
+                            {formattedUsd}
+                          </div>
+                          {tok.priceUsd && tok.priceUsd > 0 ? (
+                            <div className="text-[11px] text-slate-400 tabular-nums">
+                              @${tok.priceUsd < 0.01 ? tok.priceUsd.toFixed(4) : tok.priceUsd.toFixed(2)}
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
                   {data && data.tokens.length === 0 && (
                     <div className="rounded-xl border border-dashed border-slate-200 py-4 text-center text-[11px] text-slate-400">
                       No other SPL tokens in this wallet.
                     </div>
                   )}
+                  <div className="flex justify-end px-1 pt-1">
+                    <CoinGeckoAttribution />
+                  </div>
                 </div>
               )}
 
               {tab === "activity" && (
                 <div className="space-y-2">
                   {data?.activities.length ? (
-                    data.activities.map((act) => (
-                      <a
-                        key={act.signature}
-                        href={`https://solscan.io/tx/${act.signature}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs hover:bg-slate-100"
-                      >
-                        <div>
-                          <div className="font-mono text-[11px] text-slate-700">
-                            {act.signature.slice(0, 10)}...
+                    data.activities.map((act) => {
+                      const delta = act.amountDelta ?? 0;
+                      const sym = act.symbol || "SOL";
+                      const showDelta = Math.abs(delta) >= 0.00001;
+                      const formattedDelta =
+                        Math.abs(delta) >= 100
+                          ? delta.toLocaleString(undefined, { maximumFractionDigits: 0 })
+                          : delta.toLocaleString(undefined, { maximumFractionDigits: 5 });
+
+                      return (
+                        <a
+                          key={act.signature}
+                          href={`https://solscan.io/tx/${act.signature}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/80 px-3 py-2.5 text-xs transition hover:bg-slate-100"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            {/* Asset Icon + Direction Badge */}
+                            <div className="relative shrink-0">
+                              {act.logoUrl ? (
+                                <img
+                                  src={act.logoUrl}
+                                  alt={sym}
+                                  className="h-9 w-9 rounded-full border border-slate-200 bg-slate-900 object-cover"
+                                />
+                              ) : sym === "SOL" ? (
+                                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-950">
+                                  <svg viewBox="0 0 24 24" className="h-5 w-5">
+                                    <path
+                                      fill="#14F195"
+                                      d="M5.5 15.5h11.2l1.8 2H7.3l-1.8-2zm0-4.5h13l-1.8 2H5.5l1.8-2h-1.8zm1.8-4.5h11.2l-1.8 2H5.5l1.8-2z"
+                                    />
+                                  </svg>
+                                </div>
+                              ) : (
+                                <div className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[11px] font-bold text-slate-700">
+                                  {sym.slice(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                              <span className="absolute -right-0.5 -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#a78bfa] text-slate-950 ring-2 ring-white dark:ring-[#181d25]">
+                                {act.kind === "received" ? (
+                                  <ArrowDown className="h-2.5 w-2.5 stroke-[2.5]" />
+                                ) : act.kind === "swap" ? (
+                                  <ArrowLeftRight className="h-2.5 w-2.5 stroke-[2.5]" />
+                                ) : (
+                                  <Send className="h-2.5 w-2.5 stroke-[2.5]" />
+                                )}
+                              </span>
+                            </div>
+
+                            <div className="min-w-0">
+                              <div className="truncate text-[13px] font-semibold text-slate-900">
+                                {act.label || "Transaction"}
+                              </div>
+                              <div className="truncate text-[11px] text-slate-400">
+                                {act.subtitle || formatRelTime(act.blockTime)}
+                              </div>
+                            </div>
                           </div>
-                          <div
-                            className={`text-[10px] ${
-                              act.status === "confirmed" ? "text-emerald-600" : "text-rose-600"
-                            }`}
-                          >
-                            {act.status}
+
+                          <div className="shrink-0 text-right">
+                            {showDelta ? (
+                              <span
+                                className={`text-[13px] font-semibold tabular-nums ${
+                                  delta > 0 ? "text-emerald-500" : "text-slate-900"
+                                }`}
+                              >
+                                {delta > 0 ? "+" : ""}
+                                {formattedDelta} {sym}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-slate-400">
+                                {formatRelTime(act.blockTime) || act.status}
+                              </span>
+                            )}
                           </div>
-                        </div>
-                        <ExternalLink className="h-3 w-3 text-slate-400" />
-                      </a>
-                    ))
+                        </a>
+                      );
+                    })
                   ) : (
                     <div className="py-6 text-center text-[11px] text-slate-400">
                       No recent transactions.
